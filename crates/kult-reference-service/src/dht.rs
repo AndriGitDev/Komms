@@ -221,13 +221,23 @@ impl DhtService {
     }
 }
 
-#[derive(NetworkBehaviour)]
-struct ReferenceBehaviour {
-    rate_limit: InboundConnectionRateLimit,
-    limits: connection_limits::Behaviour,
-    kad: kad::Behaviour<BoundedRecordStore>,
-    identify: identify::Behaviour,
+// The derive emits separate impl items, so a struct-level allow does not
+// cover them. Confine the upstream workaround to generated behaviour code;
+// handwritten reference-service logic remains under warnings-as-errors.
+// https://github.com/libp2p/rust-libp2p/issues/6600
+mod behaviour {
+    #![allow(unreachable_code)]
+    use super::*;
+
+    #[derive(NetworkBehaviour)]
+    pub(super) struct ReferenceBehaviour {
+        pub(super) rate_limit: InboundConnectionRateLimit,
+        pub(super) limits: connection_limits::Behaviour,
+        pub(super) kad: kad::Behaviour<BoundedRecordStore>,
+        pub(super) identify: identify::Behaviour,
+    }
 }
+use behaviour::{ReferenceBehaviour, ReferenceBehaviourEvent};
 
 struct BoundedRecordStore {
     records: HashMap<RecordKey, Record>,

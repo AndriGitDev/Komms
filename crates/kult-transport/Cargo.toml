@@ -71,7 +71,7 @@ tokio-rustls = { version = "0.26", default-features = false, features = ["ring"]
 tracing = "0.1"
 
 [dev-dependencies]
-ed25519-dalek = { version = "2", features = ["rand_core"] }
+ed25519-dalek = { version = "3", features = ["rand_core"] }
 rcgen = "0.13"
 tokio = { version = "1", features = ["fs", "sync", "rt", "rt-multi-thread", "macros", "time"] }
 tempfile = "3"

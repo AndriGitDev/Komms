@@ -42,12 +42,29 @@ jobs:
       # Bound contention on shared runners while keeping protocol deadlines.
       RUST_TEST_THREADS: '2'
       CARGO_BUILD_JOBS: '2'
+      # macOS 15's hosted agent lacks interactive Local Network permission.
+      # Only the real-multicast integration binary uses Apple's root exemption.
+      # See actions/runner-images#10924; all tests still run unchanged.
+      CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER: bash ${{ github.workspace }}/scripts/macos-test-runner.sh
+      CARGO_TARGET_X86_64_APPLE_DARWIN_RUNNER: bash ${{ github.workspace }}/scripts/macos-test-runner.sh
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - name: diagnose hosted multicast access
+        run: |
+          python3 - <<'PYPROBE'
+          import socket
+          with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+              probe.settimeout(2)
+              try:
+                  probe.sendto(b"\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x04_p2p\x04_udp\x05local\x00\x00\x0c\x00\x01", ("224.0.0.251", 5353))
+                  print("Unprivileged multicast send accepted")
+              except OSError as error:
+                  print(f"Unprivileged multicast send denied: errno={error.errno} {error.strerror}")
+          PYPROBE
       - name: tests
         run: cargo test --workspace --all-features
 

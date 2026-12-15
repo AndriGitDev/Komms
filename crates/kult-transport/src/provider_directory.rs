@@ -784,8 +784,14 @@ fn canonical_domain(value: &str) -> bool {
 mod tests {
     use super::*;
     use ed25519_dalek::{Signer, SigningKey};
-    use rand_core::OsRng;
+    use rand_core::{OsRng, RngCore};
     use tempfile::tempdir;
+
+    fn random_signing_key() -> SigningKey {
+        let mut seed = [0u8; 32];
+        OsRng.fill_bytes(&mut seed);
+        SigningKey::from_bytes(&seed)
+    }
 
     fn provider(operator: &str) -> ProviderOperator {
         let host = if operator == "alpha" {
@@ -865,7 +871,7 @@ mod tests {
 
     #[test]
     fn accepts_signed_directory_and_applies_modes_without_erasing_manual_routes() {
-        let root = SigningKey::generate(&mut OsRng);
+        let root = random_signing_key();
         let directory = signed(&root, 1, None, None);
         let temp = tempdir().unwrap();
         let candidate = temp.path().join("candidate.json");
@@ -908,7 +914,7 @@ mod tests {
 
     #[test]
     fn retains_last_valid_on_fork_then_expires_after_bounded_grace() {
-        let root = SigningKey::generate(&mut OsRng);
+        let root = random_signing_key();
         let accepted = signed(&root, 1, None, None);
         let temp = tempdir().unwrap();
         let candidate = temp.path().join("candidate.json");
@@ -954,8 +960,8 @@ mod tests {
 
     #[test]
     fn signing_key_rotation_requires_parent_authorization_and_activation() {
-        let root = SigningKey::generate(&mut OsRng);
-        let next = SigningKey::generate(&mut OsRng);
+        let root = random_signing_key();
+        let next = random_signing_key();
         let first = signed(&root, 1, None, Some((&next, 3)));
         let parent_digest = digest(&first);
         let early = signed(&next, 2, Some(parent_digest.clone()), None);
@@ -968,7 +974,7 @@ mod tests {
 
     #[test]
     fn rejects_noncanonical_or_oversized_directory_inputs() {
-        let key = SigningKey::generate(&mut OsRng);
+        let key = random_signing_key();
         let mut document = signed(&key, 1, None, None);
         document.signing_key.make_ascii_uppercase();
         assert!(canonical_document(&document).is_err());
@@ -985,7 +991,7 @@ mod tests {
 
     #[test]
     fn corrupt_retained_cache_cannot_be_replaced_as_fresh_genesis() {
-        let root = SigningKey::generate(&mut OsRng);
+        let root = random_signing_key();
         let old_genesis = signed(&root, 1, None, None);
         let temp = tempdir().unwrap();
         let candidate = temp.path().join("candidate.json");
@@ -1018,7 +1024,7 @@ mod tests {
 
     #[test]
     fn removing_directory_configuration_disables_cached_defaults_without_erasing_manual_routes() {
-        let root = SigningKey::generate(&mut OsRng);
+        let root = random_signing_key();
         let directory = signed(&root, 1, None, None);
         let temp = tempdir().unwrap();
         let candidate = temp.path().join("candidate.json");
@@ -1059,7 +1065,7 @@ mod tests {
     fn deterministic_clean_install_provider_journeys_remain_replaceable_and_optional() {
         // This is a hermetic configuration/blackhole simulation, not field
         // qualification for distinct real NATs or an external operator.
-        let root = SigningKey::generate(&mut OsRng);
+        let root = random_signing_key();
         let first = signed(&root, 1, None, None);
         let first_digest = digest(&first);
         let temp = tempdir().unwrap();
@@ -1151,7 +1157,7 @@ mod tests {
 
     #[test]
     fn directory_defaults_never_displace_bounded_manual_rendezvous() {
-        let key = SigningKey::generate(&mut OsRng);
+        let key = random_signing_key();
         let directory = signed(&key, 1, None, None);
         let manual = ManualProviderSet {
             rendezvous: (0..MAX_RENDEZVOUS_PROVIDERS)
