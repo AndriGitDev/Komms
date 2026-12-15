@@ -12,7 +12,9 @@ if [[ $# -eq 0 ]]; then
     exit 2
 fi
 
-if [[ $(uname -s) == Darwin && $1 =~ /deps/mdns-[[:xdigit:]]+$ ]]; then
+# Cargo may place integration binaries in deps/ or the package build out/.
+# Both paths are present in hosted Rust toolchain layouts.
+if [[ $(uname -s) == Darwin && ( $1 =~ /deps/mdns-[[:xdigit:]]+$ || $1 =~ /build/kult-transport/[[:xdigit:]]+/out/mdns-[[:xdigit:]]+$ ) ]]; then
     echo "Running mDNS integration tests with macOS Local Network access" >&2
     # Do not forward the workflow environment (tokens, credentials, etc.).
     # The binary only needs a clean PATH and the test concurrency limit.
