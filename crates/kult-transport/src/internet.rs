@@ -221,25 +221,31 @@ pub enum NatStatus {
     Private,
 }
 
-// libp2p's derive generates unreachable conversions for connection_limits'
-// Infallible event. Restrict the upstream compiler-lint workaround to this
-// generated implementation; handwritten code and CI still deny warnings.
+// The derive emits separate impl items, so a struct-level allow does not
+// cover them. Keep this upstream workaround confined to generated behaviour
+// code; all handwritten transport logic remains under warnings-as-errors.
 // https://github.com/libp2p/rust-libp2p/issues/6600
-#[allow(unreachable_code)]
-#[derive(NetworkBehaviour)]
-struct KultBehaviour {
-    limits: connection_limits::Behaviour,
-    envelopes: request_response::cbor::Behaviour<Vec<u8>, bool>,
-    mailbox_v1: request_response::cbor::Behaviour<MailboxRequest, MailboxResponse>,
-    mailbox_v2: request_response::cbor::Behaviour<MailboxV2Request, MailboxV2Response>,
-    kad: kad::Behaviour<MemoryStore>,
-    identify: identify::Behaviour,
-    autonat: autonat::Behaviour,
-    relay: relay::Behaviour,
-    relay_client: relay::client::Behaviour,
-    dcutr: dcutr::Behaviour,
-    streams: libp2p_stream::Behaviour,
+mod behaviour {
+    #![allow(unreachable_code)]
+    use super::*;
+
+    #[derive(NetworkBehaviour)]
+    pub(super) struct KultBehaviour {
+        pub(super) limits: connection_limits::Behaviour,
+        pub(super) envelopes: request_response::cbor::Behaviour<Vec<u8>, bool>,
+        pub(super) mailbox_v1: request_response::cbor::Behaviour<MailboxRequest, MailboxResponse>,
+        pub(super) mailbox_v2:
+            request_response::cbor::Behaviour<MailboxV2Request, MailboxV2Response>,
+        pub(super) kad: kad::Behaviour<MemoryStore>,
+        pub(super) identify: identify::Behaviour,
+        pub(super) autonat: autonat::Behaviour,
+        pub(super) relay: relay::Behaviour,
+        pub(super) relay_client: relay::client::Behaviour,
+        pub(super) dcutr: dcutr::Behaviour,
+        pub(super) streams: libp2p_stream::Behaviour,
+    }
 }
+use behaviour::{KultBehaviour, KultBehaviourEvent};
 
 /// Internal settlement of an envelope request. This deliberately preserves
 /// the distinction between an explicit remote refusal and failure to obtain

@@ -39,16 +39,22 @@ const MAX_ESTABLISHED_CONNECTIONS: u32 = 64;
 const IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 const LISTEN_TIMEOUT: Duration = Duration::from_secs(5);
 
-// libp2p's derive generates unreachable conversions for connection_limits'
-// Infallible event. Restrict the upstream compiler-lint workaround to this
-// generated implementation; handwritten code and CI still deny warnings.
+// The derive emits separate impl items, so a struct-level allow does not
+// cover them. Keep this upstream workaround confined to generated behaviour
+// code; all handwritten transport logic remains under warnings-as-errors.
 // https://github.com/libp2p/rust-libp2p/issues/6600
-#[allow(unreachable_code)]
-#[derive(NetworkBehaviour)]
-struct MailboxBehaviour {
-    limits: connection_limits::Behaviour,
-    mailbox_v2: request_response::cbor::Behaviour<MailboxV2Request, MailboxV2Response>,
+mod behaviour {
+    #![allow(unreachable_code)]
+    use super::*;
+
+    #[derive(NetworkBehaviour)]
+    pub(super) struct MailboxBehaviour {
+        pub(super) limits: connection_limits::Behaviour,
+        pub(super) mailbox_v2:
+            request_response::cbor::Behaviour<MailboxV2Request, MailboxV2Response>,
+    }
 }
+use behaviour::{MailboxBehaviour, MailboxBehaviourEvent};
 
 /// Non-secret identity and initial aggregate state for an initialized relay.
 #[derive(Clone, Debug, PartialEq, Eq)]
