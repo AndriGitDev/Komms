@@ -221,6 +221,11 @@ pub enum NatStatus {
     Private,
 }
 
+// libp2p's derive generates unreachable conversions for connection_limits'
+// Infallible event. Restrict the upstream compiler-lint workaround to this
+// generated implementation; handwritten code and CI still deny warnings.
+// https://github.com/libp2p/rust-libp2p/issues/6600
+#[allow(unreachable_code)]
 #[derive(NetworkBehaviour)]
 struct KultBehaviour {
     limits: connection_limits::Behaviour,

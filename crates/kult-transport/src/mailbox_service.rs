@@ -39,6 +39,11 @@ const MAX_ESTABLISHED_CONNECTIONS: u32 = 64;
 const IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 const LISTEN_TIMEOUT: Duration = Duration::from_secs(5);
 
+// libp2p's derive generates unreachable conversions for connection_limits'
+// Infallible event. Restrict the upstream compiler-lint workaround to this
+// generated implementation; handwritten code and CI still deny warnings.
+// https://github.com/libp2p/rust-libp2p/issues/6600
+#[allow(unreachable_code)]
 #[derive(NetworkBehaviour)]
 struct MailboxBehaviour {
     limits: connection_limits::Behaviour,

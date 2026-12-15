@@ -122,7 +122,11 @@ pub struct Identity {
 impl Identity {
     /// Generate a fresh identity from the supplied CSPRNG.
     pub fn generate(rng: &mut impl CryptoRngCore) -> Self {
-        let signing = SigningKey::generate(rng);
+        // Keep the public rand_core 0.6 RNG contract while dalek 3 uses 0.10.
+        // A uniformly random 32-byte seed is the input used by dalek's generate.
+        let mut signing_seed = zeroize::Zeroizing::new([0u8; 32]);
+        rng.fill_bytes(signing_seed.as_mut());
+        let signing = SigningKey::from_bytes(&signing_seed);
         let mut x = [0u8; 32];
         rng.fill_bytes(&mut x);
         let agreement = StaticSecret::from(x);
